@@ -21,7 +21,7 @@
 
 \usepackage{url}
 \usepackage[locale=DE]{siunitx}
-\sisetup{per-mode=symbol}
+\sisetup{per-mode=symbol,separate-uncertainty=true}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,calc}
 
@@ -48,6 +48,11 @@
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
 \setlength{\floatsep}{8pt plus 2pt minus 2pt}
 \setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+\titlespacing*{\section}{0pt}{1.6ex plus .4ex}{0.6ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .3ex}{0.3ex}
+\AtBeginDocument{\setlength{\parskip}{0.9ex plus0.3ex minus0.2ex}}
 
 \begin{document}
 
@@ -58,7 +63,6 @@
 \tableofcontents
 \listoffigures
 
-\newpage
 \pagestyle{fancy}
 
 % =====================================================================
@@ -72,8 +76,8 @@ in Ruhe, unter Belastung auf dem Fahrradergometer und in der Erholung
 interpretiert. Abschließend wird aus $\fH$ der metabolische Energieumsatz nach
 Hiilloskorpi et al.~\cite{hiilloskorpi2003} geschätzt. Alle Messungen wurden an
 derselben Testperson aus der Gruppe durchgeführt (männlich, \qty{23}{Jahre},
-\qty{175}{cm}, \qty{73}{kg}). Aufgabe~7 (Klassenvergleich) ist in dieser Fassung
-noch nicht enthalten, weil die Tabelle \textit{HeartRateData} noch nicht vorlag.
+\qty{175}{cm}, \qty{73}{kg}).
+Zusätzlich werden die Ruhewerte mit den Daten der Klasse verglichen.
 
 % =====================================================================
 \section{Versuchsbeschreibung}
@@ -88,13 +92,13 @@ Bussen und Signalpfaden.
 \centering
 \begin{tikzpicture}[
   blk/.style={draw, rounded corners=2pt, align=center, minimum height=1.25cm, minimum width=2.1cm, font=\sffamily\footnotesize},
-  lbl/.style={font=\sffamily\scriptsize, align=center},
+  lbl/.style={font=\sffamily\footnotesize, align=center},
   sig/.style={-{Latex[length=2mm]}, thick},
   bus/.style={-{Latex[length=2mm]}, thick, red!70!black},
   pwr/.style={-{Latex[length=2mm]}, densely dashed}]
   \node[blk] (el) {Elektroden\\weiß: Manubrium\\rot: V6 links\\schwarz: C7};
-  \node[blk, right=1.75cm of el] (amp) {EKG-/EMG-\\Sensormodul\\(Verstärker,\\Filter)};
-  \node[blk, right=1.75cm of amp] (mc) {Mikrocontroller\\ATmega328P\\ADC \qty{10}{bit}};
+  \node[blk, right=1.75cm of el] (amp) {Sensormodul\\Grove EMG\\Detector};
+  \node[blk, right=1.75cm of amp] (mc) {RedBoard Qwiic\\ATmega328P\\ADC \qty{10}{bit}};
   \node[blk, right=1.75cm of mc] (pc) {Laptop\\Python\\(\texttt{pyserial})};
   \node[blk, below=0.9cm of pc] (csv) {CSV-Datei\\\texttt{MainCode2}};
   \draw[sig] (el) -- node[lbl, above] {EKG\\(\si{\milli\volt})} (amp);
@@ -104,26 +108,27 @@ Bussen und Signalpfaden.
   \draw[pwr] ($(pc.south west)+(0.3,0)$) -- ++(0,-0.6) -| node[lbl, pos=0.25, below] {\qty{5}{\volt} über USB} ($(mc.south)+(0.3,0)$);
   \draw[pwr] ($(mc.south)-(0.3,0)$) -- ++(0,-0.6) -| node[lbl, pos=0.25, below] {\qty{3,3}{\volt}, GND (Grove-Kabel)} (amp.south);
 \end{tikzpicture}
-\caption{Aufbau des EKG-Messsystems (eigene Darstellung). Durchgezogen: Signalpfad,
+\caption[Aufbau des EKG-Messsystems]{Aufbau des EKG-Messsystems (eigene Darstellung). Durchgezogen: Signalpfad,
 rot: serieller Bus mit Typ und Geschwindigkeit, gestrichelt: Spannungsversorgung.}
 \label{fig:messsystem}
 \end{figure}
 
-\textbf{Komponenten:}
 \begin{description}
   \item[Elektroden:] Drei Einmal-Klebeelektroden. Die Spannung zwischen Manubrium
   (weiß) und linkem V6-Punkt (rot) ergibt eine Ableitung, die ungefähr in Richtung
   der elektrischen Herzachse liegt. Die Elektrode auf C7 (schwarz) dient als Referenz
   \cite{laboranleitung2}.
-  \item[EKG-/EMG-Sensormodul:] Verstärkt die Differenzspannung der Elektroden im
+  \item[Sensormodul (Seeed Studio Grove -- EMG Detector):] Verstärkt die Differenzspannung der Elektroden im
   \si{\milli\volt}-Bereich, filtert sie analog und verschiebt sie in den
   Eingangsbereich des ADC. Versorgt wird es mit \qty{3,3}{\volt} vom Mikrocontroller
-  über ein vieradriges Kabel (rot VCC, schwarz GND, gelb VOUT) \cite{laboranleitung2}.
-  \todo{genaue Typbezeichnung des Moduls eintragen}
-  \item[Mikrocontroller (ATmega328P, \qty{16}{\mega\hertz}):] Wandelt die Spannung an
+  über ein vieradriges Grove-Kabel (rot VCC, schwarz GND, gelb VOUT)
+  \cite{laboranleitung2}. Das Modul sitzt in einem 3D-gedruckten Gehäuse.
+  \item[Mikrocontroller-Board (SparkFun RedBoard Qwiic):] Arduino-Uno-kompatibel mit
+  ATmega328P (\qty{5}{\volt}, \qty{16}{\mega\hertz}). Wandelt die Spannung an
   A0 mit dem \qty{10}{bit}-ADC ($U_\mathrm{ref} = \qty{5}{\volt}$) in einen Wert
   $N = 0 \ldots 1023$ um, hängt einen Zeitstempel in \si{\micro\second} an und
-  sendet beides an den Laptop (Abschnitt~\ref{sec:code}). \todo{Board prüfen}
+  sendet beides an den Laptop (Abschnitt~\ref{sec:code}). Der
+  Qwiic-Anschluss (I\textsuperscript{2}C) wird nicht verwendet.
   \item[Laptop mit Python:] \texttt{serialRead.ipynb} liest die Pakete über USB,
   prüft sie und schreibt sie in eine CSV-Datei, die \texttt{MainCode2.ipynb}
   auswertet.
@@ -145,8 +150,8 @@ Laptop am Stromnetz, solange dieser geladen wird (Aufgabe~2).
 \toprule
 Anzahl & Gerät / Material & Anmerkung \\
 \midrule
-1 & Mikrocontroller-Board mit USB-Kabel & ATmega328P, \qty{10}{bit}-ADC \\
-1 & EKG-/EMG-Sensormodul mit Elektrodenkabel & Versorgung \qty{3,3}{\volt} \\
+1 & SparkFun RedBoard Qwiic mit USB-Kabel & ATmega328P, \qty{10}{bit}-ADC \\
+1 & Seeed Studio Grove -- EMG Detector mit Elektrodenkabel & Versorgung \qty{3,3}{\volt} \\
 3 & Einmal-Klebeelektroden & Manubrium, V6 links, C7 \\
 3 & Jumper-Kabel & VCC, VOUT, GND \\
 1 & Laptop mit Python 3 und Arduino IDE & \texttt{pyserial}, \texttt{SciPy} \\
@@ -224,7 +229,7 @@ Quantisierungsrauschen und einzelne Störspitzen oberhalb von \qty{100}{\hertz}.
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{F1_Filter.pdf}
-  \caption{Links: Rohdaten und Tiefpass mit $f_g = 20$, 40 und \qty{100}{\hertz}
+  \caption[Rohdaten, Tiefpassfilter und Leistungsdichtespektrum]{Links: Rohdaten und Tiefpass mit $f_g = 20$, 40 und \qty{100}{\hertz}
   (\qty{2}{s} Ruhe-EKG). Rechts: Leistungsdichtespektrum vor und nach dem
   \qty{40}{\hertz}-Filter.}
   \label{fig:filter}
@@ -270,8 +275,8 @@ $E = \int \dot E(t)\,\mathrm{d}t$, numerisch als Summe mit $\Delta t = \qty{0,25
 Alle Berechnungen und Abbildungen stammen aus \texttt{MainCode2.ipynb}, das komplett
 durchläuft und die Abbildungen in \texttt{figures/} speichert. Die Abgabe
 \texttt{Lab2\_Gruppe\_4.zip} enthält zusätzlich \texttt{Lab2Functions.py} und die
-Datensätze \texttt{chillen\_10.csv}, \texttt{go\_5.csv} und \texttt{abkuehlen\_5.csv}
-im Ordner \texttt{data/}.
+Datensätze \texttt{chillen\_10.csv}, \texttt{go\_5.csv}, \texttt{abkuehlen\_5.csv} und
+\texttt{HeartRateData.csv} im Ordner \texttt{data/}.
 
 % =====================================================================
 \section{Ergebnisse und Diskussion}
@@ -279,7 +284,7 @@ im Ordner \texttt{data/}.
 
 \subsection{Einfluss des Stromnetzes (Aufgabe 2)}
 
-\todo{mit eurer Beobachtung abgleichen} Ohne Ladegerät zeigt der serielle Plotter ein
+Ohne Ladegerät zeigt der serielle Plotter ein
 sauberes EKG. Mit angestecktem Ladegerät ist das Signal stärker verrauscht: Der Laptop
 ist über das Netzteil kapazitiv mit dem \qty{50}{\hertz}-Netz gekoppelt, die
 Masse des Messsystems schwankt mit, und dieses Brummen wird als Gleichtaktstörung nur
@@ -297,7 +302,7 @@ QRS-Komplex und T-Welle sind für jeden Schlag markiert.
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{A3_Ruhe_EKG_Wellen.pdf}
-  \caption{Gefiltertes Ruhe-EKG (\qty{5}{s}, liegend) mit P-Welle, QRS-Komplex
+  \caption[Ruhe-EKG mit P-Welle, QRS-Komplex und T-Welle]{Gefiltertes Ruhe-EKG (\qty{5}{s}, liegend) mit P-Welle, QRS-Komplex
   (schattiert, Q/S als Kreise, R als Dreieck) und T-Welle.}
   \label{fig:a3}
 \end{figure}
@@ -308,7 +313,7 @@ schnelle Depolarisation der Kammern über His-Bündel, Tawara-Schenkel und
 Purkinje-Fasern. Weil die Kammermuskulatur viel Masse hat, ist er die größte
 Auslenkung; die Repolarisation der Vorhöfe geht darin unter. Die \textbf{T-Welle}
 entspricht der Repolarisation der Kammern \cite{vo_ekg}. Gemessen wurden im Mittel
-eine PQ-Zeit (P-Gipfel bis Q) von \qty{88}{ms}, eine QRS-Breite von ca.\
+eine PQ-Zeit (P-Gipfel bis Q) von \qty{87}{ms}, eine QRS-Breite von ca.\
 \qty{90}{ms} und \qty{250}{ms} von R bis zum T-Gipfel. Die Werte sind wegen der
 einfachen Bestimmung über Fenster nur Richtwerte.
 
@@ -320,7 +325,7 @@ Die Peak-Suche findet alle R-Zacken im gezeigten Ausschnitt
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{A5_R_Zacken.pdf}
-  \caption{Gefiltertes Ruhe-EKG (\qty{5}{s}) mit den durch \texttt{Lab2Functions}
+  \caption[Ruhe-EKG mit R-Zacken]{Gefiltertes Ruhe-EKG (\qty{5}{s}) mit den durch \texttt{Lab2Functions}
   gefundenen R-Zacken.}
   \label{fig:a5}
 \end{figure}
@@ -356,11 +361,39 @@ Regulation. Ohne Ausreißerentfernung ergeben sich \qty{78,7}{\per\minute} und
 
 \subsection{Klassenvergleich (Aufgabe 7)}
 
-\todo{Aufgabe 7 ergänzen, sobald die Tabelle HeartRateData vorliegt: zwei Histogramme
-(HF, HRV) nach Geschlecht, eigene Werte einordnen, Literaturvergleich Ruhe-HF.}
-Der Code für die Histogramme ist in \texttt{MainCode2.ipynb} vorbereitet.
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{A7_Klasse.pdf}
+  \caption[Klassenverteilung von Herzfrequenz und HRV]{Klassenverteilung von mittlerer Herzfrequenz ($n = 46$) und HRV ($n = 42$, ohne
+  vier nicht plausible Werte), nach Geschlecht gestapelt. Gestrichelt: Gruppe~B4 (eigene Werte).}
+  \label{fig:a7}
+\end{figure}
 
-\subsection{Herzfrequenz im Bewegungsexperiment (Aufgabe 8)}
+\textbf{(a)} Abbildung~\ref{fig:a7} zeigt die Werte aus \textit{HeartRateData} (WS25 und WS26,
+27 Männer, 19 Frauen). Vier HRV-Werte (0,79, 349, 558 und \qty{656}{ms}) sind
+physiologisch nicht plausibel, vermutlich durch falsch erkannte R-Zacken oder eine falsche
+Einheit, und fehlen im HRV-Histogramm. Die mittlere $\fH$ beträgt bei Männern
+\qty{69,5 +- 12,7}{\per\minute} und bei Frauen \qty{64,9 +- 12,9}{\per\minute}, die HRV
+\qty{93 +- 43}{ms} bzw.\ \qty{104 +- 48}{ms}. Die Verteilungen überlappen stark, ein
+signifikanter Unterschied besteht nicht (Mann-Whitney-Test: $p = 0{,}40$ bzw.\ $0{,}55$).
+Gründe können die kleine Stichprobe, der nicht erfasste Trainingszustand und die je nach
+Gruppe verschiedene Messung und Auswertung sein.
+
+\textbf{(b)} Unsere Testperson liegt mit \qty{79,1}{\per\minute} über dem Klassenmittel von
+\qty{67,6}{\per\minute} (neunthöchster von 46 Werten), aber innerhalb einer
+Standardabweichung. Die HRV von \qty{77}{ms} liegt etwas unter dem Median von \qty{86}{ms}.
+Das passt zusammen, weil bei höherer $\fH$ der Vagustonus und damit meist die HRV kleiner ist.
+
+\textbf{(c)} Quer et al.\ fanden bei \num{92457} Erwachsenen eine mittlere Ruheherzfrequenz von
+\qty{65,5 +- 7,7}{\per\minute}, bei Frauen höher als bei Männern \cite{quer2020}. Das
+Klassenmittel von \qty{67,6 +- 12,8}{\per\minute} liegt nahe daran, streut aber stärker, und die
+Frauen liegen hier nicht höher. Echte Ruheherzfrequenzen sind es nur eingeschränkt: In der
+Studie gilt der Wert für das Liegen direkt nach dem Aufwachen, im Labor wurde tagsüber
+gemessen. Vorherige Bewegung, Koffein, Aufregung und Gespräche erhöhen $\fH$, und \qty{10}{min}
+Liegen reichen nicht immer zur Beruhigung. Werte unter \qty{50}{\per\minute} sind bei gut
+Trainierten möglich, können aber auch von nicht erkannten R-Zacken kommen.
+
+\subsection{Herzfrequenz in Bewegung (Aufgabe 8)}
 
 Abbildung~\ref{fig:a8} zeigt die gefilterte Herzfrequenz über das gesamte
 Experiment. Im Sitzen liegt $\fH$ bei etwa \qty{91}{\per\minute} und schwankt stark,
@@ -371,7 +404,7 @@ langsam auf \qty{115}{\per\minute} am Ende der Messung.
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{A8_HF_gesamt.pdf}
-  \caption{Herzfrequenz über das gesamte Bewegungsexperiment (Sitzen, Treten, Liegen).
+  \caption[Herzfrequenz über das gesamte Bewegungsexperiment]{Herzfrequenz über das gesamte Bewegungsexperiment (Sitzen, Treten, Liegen).
   Punkte: $\fH$ je Schlag, Linie: gefiltert. Schraffiert: Pause zwischen den
   Aufnahmen und Datenlücke (linear interpoliert).}
   \label{fig:a8}
@@ -386,7 +419,7 @@ nach \qty{120}{s}.
   \centering
   \includegraphics[width=0.495\textwidth]{A9_Belastungsbeginn.pdf}\hfill
   \includegraphics[width=0.495\textwidth]{A10_Erholung.pdf}
-  \caption{Herzfrequenz (a, links) in den ersten \qty{3}{min} mit Beginn des Tretens
+  \caption[Herzfrequenz bei Belastungsbeginn und Erholung]{Herzfrequenz (a, links) in den ersten \qty{3}{min} mit Beginn des Tretens
   (Aufgabe~9) und (b, rechts) \qty{1}{min} vor bis \qty{3}{min} nach dem Ende der Aktivität
   (Aufgabe~10). Schraffiert: Pause beim Umlagern und Datenlücke.}
   \label{fig:a9}
@@ -450,7 +483,7 @@ Gleichung.
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{A11_Energie.pdf}
-  \caption{Geschätzter Energieumsatz nach Hiilloskorpi et al.\ (Männer, $m = \qty{73}{kg}$),
+  \caption[Geschätzter Energieumsatz über die Zeit]{Geschätzter Energieumsatz nach Hiilloskorpi et al.\ (Männer, $m = \qty{73}{kg}$),
   Modell~1 (Herzfrequenz) und Modell~3 (Herzfrequenz minus Ruheherzfrequenz).}
   \label{fig:a11}
 \end{figure}
@@ -519,7 +552,8 @@ Mit einem Arduino-basierten Messsystem wurde ein EKG mit ca.\ \qty{5,2}{kHz}
 aufgenommen. Ein Butterworth-Tiefpass mit \qty{40}{\hertz} glättet das Signal, ohne
 die EKG-Form zu verändern; P-Welle, QRS-Komplex und T-Welle sind klar zu erkennen,
 und die R-Zacken werden zuverlässig gefunden. In Ruhe (liegend) betrug die mittlere
-Herzfrequenz \qty{79,1}{\per\minute} bei einer HRV von \qty{7,6}{\per\minute}. Unter
+Herzfrequenz \qty{79,1}{\per\minute} bei einer HRV von \qty{7,6}{\per\minute} und lag
+damit über dem Klassenmittel von \qty{67,6}{\per\minute}. Unter
 Belastung stieg $\fH$ von ca.\ \num{91} auf \qty{191}{\per\minute}; nach
 \qty{5}{min} Erholung lag sie mit \qty{115}{\per\minute} noch deutlich über dem
 Ruhewert. Der nach Hiilloskorpi et al.\ geschätzte Energieumsatz des Experiments
